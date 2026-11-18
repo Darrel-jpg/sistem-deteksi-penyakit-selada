@@ -1,0 +1,10 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+ultralytics==8.3.52
+paho-mqtt==2.1.0
+sqlalchemy==2.0.36
+python-dotenv==1.0.1
+python-multipart==0.0.20
+aiofiles==24.1.0
+Pillow==11.0.0
+pydantic-settings==2.7.0

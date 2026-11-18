@@ -1,0 +1,41 @@
+# Environment
+.env
+*.env
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Storage uploads (keep directories)
+backend/storage/uploads/*
+backend/storage/detections/*
+!backend/storage/uploads/.gitkeep
+!backend/storage/detections/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jangan ignore model dan hasil training
+# runs/ folder tetap di-track

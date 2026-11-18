@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 4
+names: ['Defisiensi Fosfor', 'Defisiensi Kalium', 'Defisiensi Nitrogen', 'Healthy']
+
+roboflow:
+  workspace: alf-nur-qodri-mahfud
+  project: lettuce-2-n50qn-ueo29
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/alf-nur-qodri-mahfud/lettuce-2-n50qn-ueo29/dataset/1

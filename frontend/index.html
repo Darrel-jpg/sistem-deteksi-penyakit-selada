@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Deteksi Penyakit Selada & IoT Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="console-shell">
+    <aside class="console-rail" id="consoleRail">
+      <div class="rail-brand" title="Sistem Deteksi Penyakit Selada">
+        <div class="brand-badge">🥬</div>
+      </div>
+
+      <!-- Center Vertical Nav Pill -->
+      <nav class="rail-nav-pill">
+        <button class="rail-nav-btn active" data-tab="dashboard" title="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+          </svg>
+          <span class="rail-tooltip">Dashboard</span>
+        </button>
+
+        <button class="rail-nav-btn" data-tab="deteksi" title="Deteksi Daun">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span class="rail-tooltip">Deteksi Daun</span>
+        </button>
+
+        <button class="rail-nav-btn" data-tab="riwayat" title="Riwayat Deteksi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="rail-tooltip">Riwayat Deteksi</span>
+        </button>
+
+        <button class="rail-nav-btn" data-tab="monitoring" title="Monitoring Sensor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+          <span class="rail-tooltip">Monitoring Sensor</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Status Avatar / WS Live Beacon -->
+      <div class="rail-footer">
+        <div class="rail-ws-beacon" id="railWsBeacon" title="WebSocket Realtime">
+          <span class="beacon-pulse" id="wsStatusDot"></span>
+        </div>
+        <span class="sr-only" id="wsStatusText">WebSocket Terputus</span>
+      </div>
+    </aside>
+
+    <!-- Overlay for mobile rail drawer -->
+    <div class="rail-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Console Workstation Area -->
+    <div class="console-body">
+      
+      <!-- Console Topbar -->
+      <header class="console-topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle-btn" id="menuToggleBtn" title="Buka Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="title-meta">
+            <h1 id="pageTitle">Dashboard Sistem</h1>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pill-group">
+            <div class="status-pill" id="backendBadgeContainer">
+              <span class="dot-beacon green"></span>
+              <span id="backendBadge">Backend: Checking...</span>
+            </div>
+            <div class="status-pill" id="mqttBadgeContainer">
+              <span class="dot-beacon blue"></span>
+              <span id="mqttBadge">MQTT: Checking...</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tab Views Container -->
+      <main class="console-content">
+
+        <!-- ================= TAB 1: DASHBOARD BENTO ================= -->
+        <section class="tab-pane active" id="dashboard">
+          <div class="dashboard-bento">
+            <div class="bento-center-col">
+              
+              <!-- 1. HERO STAGE PANEL -->
+              <div class="hero-stage-card">
+                <div class="hero-stage-header">
+                  <div class="hero-badge-pill">
+                    <span class="sparkle-icon">✨</span>
+                    <span>YOLOv12 AI Vision Stage</span>
+                  </div>
+                  <div class="hero-stats-pill">
+                    <span class="label">Total Scan:</span>
+                    <strong class="val" id="dashTotalDetections">0</strong>
+                    <span class="divider">•</span>
+                    <span class="label">Hari Ini:</span>
+                    <strong class="val" id="dashTodayDetections">0</strong>
+                  </div>
+                </div>
+
+                <!-- Hero Display Stage (Screen Area) -->
+                <div class="hero-screen-area" id="heroScreenArea">
+                  
+                  <!-- State A: Active Detection Display (Shows latest analyzed leaf with Zoom & Pan) -->
+                  <div class="hero-preview-display" id="heroActiveDisplay" style="display:none;">
+                    <div class="hero-panzoom-stage" id="heroPanZoomStage" title="Geser untuk melihat detail foto">
+                      <img id="heroPreviewImg" src="" alt="Pratinjau Daun Terakhir" draggable="false">
+                    </div>
+
+                    <div class="hero-overlay-tags">
+                      <div class="overlay-tag" id="heroPrimaryTag">
+                        <span class="tag-label" id="heroTagLabel">Menganalisis...</span>
+                        <span class="tag-conf" id="heroTagConf">-</span>
+                      </div>
+                      <div class="overlay-time" id="heroTagTime">-</div>
+                    </div>
+
+                    <!-- Zoom & Pan Controls Toolbar -->
+                    <div class="hero-zoom-toolbar" id="heroZoomToolbar">
+                      <button type="button" class="zoom-btn" id="btnHeroZoomOut" title="Perkecil (Zoom Out)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      </button>
+                      <button type="button" class="zoom-badge-pill" id="btnHeroZoomReset" title="Reset Ukuran (100%)">
+                        <span id="heroZoomLevelText">100%</span>
+                      </button>
+                      <button type="button" class="zoom-btn" id="btnHeroZoomIn" title="Perbesar (Zoom In)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      </button>
+                      <button type="button" class="zoom-btn reset-icon-btn" id="btnHeroResetFit" title="Kembalikan Posisi & Ukuran">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- State B: Idle Ready State with Modern Reticle Visual -->
+                  <div class="hero-idle-display" id="heroIdleDisplay">
+                    <div class="idle-reticle">
+                      <div class="reticle-corners"></div>
+                      <div class="leaf-mascot">🥬</div>
+                      <div class="reticle-scan-line"></div>
+                    </div>
+                    <div class="idle-text-group">
+                      <h3>Kamera Daun Siap Memindai</h3>
+                      <p>Model YOLOv12 aktif mendeteksi 4 kondisi: <strong>Sehat, Defisiensi Fosfor, Kalium, dan Nitrogen</strong>.</p>
+                    </div>
+                  </div>
+
+                  <!-- Floating Dock: Action Pill Bar -->
+                  <div class="hero-dock-bar">
+                    <button class="dock-circle-btn" id="btnHeroQuickPlus" title="Pilih Foto Daun">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                    <input type="file" id="heroQuickFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;">
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- 2. ENVIRONMENTAL TELEMETRY CAPSULE WIDGET -->
+              <div class="telemetry-capsule-card">
+                <div class="capsule-header">
+                  <div class="capsule-title">
+                    <img width="24" height="24" src="https://img.icons8.com/fluency/48/plant-under-sun.png" alt="plant-under-sun"/>
+                    <h4>Telemetri Sensor Lingkungan</h4>
+                  </div>
+                  <div class="capsule-live-beacon">
+                    <span class="live-pulse-dot"></span>
+                    <span>Live MQTT</span>
+                  </div>
+                </div>
+
+                <!-- 3 Sub-Pills Columns (Suhu, Kelembapan, Soil) -->
+                <div class="capsule-pills-row">
+                  
+                  <!-- Pill 1: Suhu Udara -->
+                  <div class="sensor-pill-col temp-pill">
+                    <div class="pill-top">
+                      <div class="sensor-mini-icon">🌡️</div>
+                      <span class="sensor-name">Suhu Udara</span>
+                    </div>
+                    <div class="sensor-val-box">
+                      <span class="sensor-val" id="dashLatestTemp">-- °C</span>
+                    </div>
+                    <div class="meter-bar-track">
+                      <div class="meter-bar-fill temp-fill" id="dashTempBar" style="width: 45%;"></div>
+                    </div>
+                    <div class="sensor-range-info">Rentang Ideal: 20°C - 28°C</div>
+                  </div>
+
+                  <!-- Pill 2: Kelembapan Udara -->
+                  <div class="sensor-pill-col hum-pill">
+                    <div class="pill-top">
+                      <div class="sensor-mini-icon">💧</div>
+                      <span class="sensor-name">Kelembapan Udara</span>
+                    </div>
+                    <div class="sensor-val-box">
+                      <span class="sensor-val" id="dashLatestHum">-- %</span>
+                    </div>
+                    <div class="meter-bar-track">
+                      <div class="meter-bar-fill hum-fill" id="dashHumBar" style="width: 65%;"></div>
+                    </div>
+                    <div class="sensor-range-info">Rentang Ideal: 60% - 80%</div>
+                  </div>
+
+                  <!-- Pill 3: Soil Moisture Raw -->
+                  <div class="sensor-pill-col soil-pill">
+                    <div class="pill-top">
+                      <div class="sensor-mini-icon">🌿</div>
+                      <span class="sensor-name">Kelembapan Tanah</span>
+                    </div>
+                    <div class="sensor-val-box">
+                      <span class="sensor-val" id="dashLatestSoil">--</span>
+                    </div>
+                    <div class="meter-bar-track">
+                      <div class="meter-bar-fill soil-fill" id="dashSoilBar" style="width: 55%;"></div>
+                    </div>
+                    <div class="sensor-range-info">Sensor Kapasitif (ADC Raw)</div>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Column (System Status Stack + Layered Detection Deck) -->
+            <div class="bento-right-col">
+              
+              <!-- 3. SYSTEM STATUS STACK CARD (Upper Right) -->
+              <div class="bento-card device-stack-card">
+                <div class="card-pill-header">
+                  <div class="header-pill-title">
+                    <img width="24" height="24" src="https://img.icons8.com/softteal-gradient/24/share-2.png" alt="share-2"/>
+                    <h4>Konektivitas & Node IoT</h4>
+                  </div>
+                  <span class="status-summary-badge" id="devicesSummaryBadge">4 Node Terpantau</span>
+                </div>
+
+                <!-- 4 Stacked Horizontal Pill Items -->
+                <div class="device-pill-list">
+                  
+                  <div class="device-pill-item" id="cardStatusBackend">
+                    <div class="device-pill-icon emerald">💻</div>
+                    <div class="device-pill-meta">
+                      <h5>Backend AI Engine</h5>
+                      <span>FastAPI REST + YOLOv12</span>
+                    </div>
+                    <div class="device-pill-status">
+                      <span class="status-indicator online" id="statusValBackend">Online</span>
+                    </div>
+                  </div>
+
+                  <div class="device-pill-item" id="cardStatusMqtt">
+                    <div class="device-pill-icon sky">☁️</div>
+                    <div class="device-pill-meta">
+                      <h5>EMQX Cloud Broker</h5>
+                      <span>MQTT TLS Port 8883</span>
+                    </div>
+                    <div class="device-pill-status">
+                      <span class="status-indicator online" id="statusValMqtt">Connected</span>
+                    </div>
+                  </div>
+
+                  <div class="device-pill-item" id="cardStatusCam">
+                    <div class="device-pill-icon purple">📷</div>
+                    <div class="device-pill-meta">
+                      <h5>ESP32-CAM Node</h5>
+                      <span>Kamera Daun Selada</span>
+                    </div>
+                    <div class="device-pill-status">
+                      <span class="status-indicator offline" id="statusValCam">Standby</span>
+                    </div>
+                  </div>
+
+                  <div class="device-pill-item" id="cardStatusSensor">
+                    <div class="device-pill-icon amber">📟</div>
+                    <div class="device-pill-meta">
+                      <h5>ESP32 Sensor DevKit</h5>
+                      <span>DHT22 & Soil Moisture</span>
+                    </div>
+                    <div class="device-pill-status">
+                      <span class="status-indicator offline" id="statusValSensor">Aktif</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- 4. LAYERED RECENT DETECTIONS DECK CARD (Lower Right) -->
+              <div class="bento-card recent-deck-card">
+                <div class="card-pill-header">
+                  <div class="header-pill-title">
+                    <img width="24" height="24" src="https://img.icons8.com/3d-fluent/100/gallery.png" alt="gallery"/>
+                    <h4>Galeri Deteksi Terkini</h4>
+                  </div>
+                  <button class="btn-text-link" onclick="switchTab('riwayat')">Lihat Semua &rarr;</button>
+                </div>
+
+                <!-- Interactive Card Stack Deck -->
+                <div class="cards-fan-container" id="recentDetectionsDeck">
+                  <div class="recent-detections-list" id="recentDetectionsList">
+                    <div class="empty-deck-state">
+                      <div class="empty-deck-icon">🥬</div>
+                      <p>Belum ada riwayat deteksi daun.</p>
+                      <button class="btn-sm btn-primary-soft" onclick="switchTab('deteksi')">+ Mulai Deteksi</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hidden Mini Canvas for Chart.js instance compatibility -->
+                <canvas id="miniSensorChart" style="display:none; width:0; height:0;"></canvas>
+              </div>
+
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================= TAB 2: DETEKSI DAUN ================= -->
+        <section class="tab-pane" id="deteksi">
+
+          <div class="detection-container">
+            <!-- Left: Upload Form -->
+            <div class="panel-card upload-card">
+              <div class="panel-header">
+                <h3>Unggah Gambar Daun Selada</h3>
+              </div>
+              <p class="panel-desc">Pilih file foto daun selada beresolusi jelas untuk akurasi deteksi maksimal</p>
+              
+              <div class="upload-dropzone" id="dropzone">
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" style="display:none;">
+                <div class="dropzone-content" id="dropzoneContent">
+                  <div class="upload-icon-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upload-svg">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                  </div>
+                  <p class="dropzone-text"><strong>Klik untuk memilih gambar</strong> atau seret file ke area ini</p>
+                </div>
+                <div class="preview-content" id="previewContent" style="display:none;">
+                  <img id="imagePreview" alt="Preview Gambar">
+                  <button type="button" class="btn-secondary btn-sm" id="btnChangeImage">Ganti Gambar</button>
+                </div>
+              </div>
+
+              <div class="upload-actions">
+                <button class="btn-primary btn-lg" id="btnStartDetect" disabled>
+                  <span class="btn-text">Analisis Gambar Daun</span>
+                  <span class="spinner" id="detectSpinner" style="display:none;"></span>
+                </button>
+              </div>
+
+              <div class="alert alert-error" id="detectError" style="display:none;"></div>
+            </div>
+
+            <!-- Right: Hasil Deteksi -->
+            <div class="panel-card result-card" id="resultCard">
+              <div class="panel-header">
+                <h3>Hasil Diagnosis YOLOv12</h3>
+                <span class="badge" id="resultBadge">-</span>
+              </div>
+
+              <div id="resultEmpty" class="empty-state">
+                <div class="empty-icon">🔬</div>
+                <p>Unggah gambar di samping dan klik "Analisis Gambar Daun" untuk melihat diagnosis di sini</p>
+              </div>
+
+              <div id="resultContent" style="display:none;">
+                <div class="result-image-box">
+                  <img id="resultImage" alt="Hasil Anotasi Bounding Box">
+                </div>
+
+                <div class="result-details">
+                  <div class="detail-row">
+                    <span class="detail-label">Status Inferensi:</span>
+                    <span class="detail-val text-success" id="resultStatusText">Selesai</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">Jumlah Objek Terdeteksi:</span>
+                    <span class="detail-val" id="resultTotalObjects">0</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">Waktu Analisis:</span>
+                    <span class="detail-val" id="resultTimestamp">-</span>
+                  </div>
+
+                  <h4 class="subheading">Kondisi yang Ditemukan:</h4>
+                  <div class="detections-tags" id="detectionsTags"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 3: RIWAYAT DETEKSI ================= -->
+        <section class="tab-pane" id="riwayat">
+          <div class="panel-card table-panel">
+            <div class="table-responsive">
+              <table class="data-table" id="historyTable">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Waktu Scan</th>
+                    <th>Pratinjau</th>
+                    <th>Hasil Diagnosis</th>
+                    <th>Tingkat Keyakinan</th>
+                    <th>Sumber</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center text-muted">Memuat data riwayat deteksi...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-container" id="paginationContainer">
+              <button class="btn-secondary btn-sm" id="btnPrevPage" disabled>&larr; Sebelumnya</button>
+              <span class="page-info" id="pageInfo">Halaman 1</span>
+              <button class="btn-secondary btn-sm" id="btnNextPage" disabled>Selanjutnya &rarr;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 4: MONITORING SENSOR ================= -->
+        <section class="tab-pane" id="monitoring">
+          <div class="page-header-row">
+            <!-- Time Filter Toolbar -->
+            <div class="filter-toolbar">
+              <span class="filter-title">Rentang Waktu:</span>
+              <div class="filter-buttons" id="timeFilterButtons">
+                <button class="btn-filter" data-hours="1">1 Jam</button>
+                <button class="btn-filter" data-hours="6">6 Jam</button>
+                <button class="btn-filter active" data-hours="24">24 Jam</button>
+                <button class="btn-filter" data-hours="168">7 Hari</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Separate Charts Stack -->
+          <div class="charts-stack">
+            <!-- Suhu Udara -->
+            <div class="panel-card chart-panel">
+              <div class="panel-header">
+                <div class="chart-header-left">
+                  <span class="dot-indicator orange"></span>
+                  <h3>Suhu Udara (°C)</h3>
+                </div>
+                <div class="metric-live orange-badge" id="currentTempBadge">- °C</div>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="tempChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Kelembapan Udara -->
+            <div class="panel-card chart-panel">
+              <div class="panel-header">
+                <div class="chart-header-left">
+                  <span class="dot-indicator blue"></span>
+                  <h3>Kelembapan Udara (%)</h3>
+                </div>
+                <div class="metric-live blue-badge" id="currentHumBadge">- %</div>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="humChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Kelembapan Tanah -->
+            <div class="panel-card chart-panel">
+              <div class="panel-header">
+                <div class="chart-header-left">
+                  <span class="dot-indicator green"></span>
+                  <h3>Kelembapan Tanah (Soil Moisture ADC Raw)</h3>
+                </div>
+                <div class="metric-live green-badge" id="currentSoilBadge">-</div>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="soilChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal" id="detailModal">
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">Detail Deteksi Daun</h3>
+        <button class="modal-close-btn" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Content injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Modules -->
+  <script src="js/api.js"></script>
+  <script src="js/detection.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/monitoring.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

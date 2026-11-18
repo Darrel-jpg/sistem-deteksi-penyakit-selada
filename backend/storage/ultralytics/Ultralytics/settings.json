@@ -1,0 +1,19 @@
+{
+  "settings_version": "0.0.8",
+  "datasets_dir": "C:\\Users\\darre\\Documents\\Coding\\IoT Dalam Agro\\deteksi penyakit\\datasets",
+  "weights_dir": "weights",
+  "runs_dir": "runs",
+  "uuid": "b7f91b4cbe3eddc13fa0ff5126fd20bf95dda0319bcab2cea2a53cf4fb8afc5a",
+  "sync": false,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": false,
+  "comet": false,
+  "dvc": false,
+  "mlflow": false,
+  "raytune": false,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": false,
+  "openvino_msg": false
+}
