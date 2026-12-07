@@ -498,20 +498,14 @@ async function refreshDashboardData() {
   // A. Health & Backend status
   try {
     const health = await api.getHealth();
-    const backendBadge = document.getElementById('backendBadge');
     const statusValBackend = document.getElementById('statusValBackend');
 
-    if (backendBadge) {
-      backendBadge.textContent = 'Backend: Online';
-    }
     if (statusValBackend) {
       statusValBackend.textContent = health.model_loaded ? 'Online (YOLOv12)' : 'Online (Model Standby)';
       statusValBackend.className = 'status-indicator online';
     }
   } catch (err) {
-    const backendBadge = document.getElementById('backendBadge');
     const statusValBackend = document.getElementById('statusValBackend');
-    if (backendBadge) backendBadge.textContent = 'Backend: Offline';
     if (statusValBackend) {
       statusValBackend.textContent = 'Offline';
       statusValBackend.className = 'status-indicator offline';
@@ -521,22 +515,17 @@ async function refreshDashboardData() {
   // B. MQTT Broker Status
   try {
     const mqtt = await api.getMqttStatus();
-    const mqttBadge = document.getElementById('mqttBadge');
     const statusValMqtt = document.getElementById('statusValMqtt');
 
     if (mqtt.connected) {
-      if (mqttBadge) mqttBadge.textContent = 'MQTT: Connected';
       if (statusValMqtt) { statusValMqtt.textContent = 'Connected (TLS)'; statusValMqtt.className = 'status-indicator online'; }
     } else if (mqtt.configured) {
-      if (mqttBadge) mqttBadge.textContent = 'MQTT: Terputus';
       if (statusValMqtt) { statusValMqtt.textContent = 'Terputus dari Broker'; statusValMqtt.className = 'status-indicator offline'; }
     } else {
-      if (mqttBadge) mqttBadge.textContent = 'MQTT: Not Configured';
       if (statusValMqtt) { statusValMqtt.textContent = 'Belum Dikonfigurasi'; statusValMqtt.className = 'status-indicator'; }
     }
   } catch {
-    const mqttBadge = document.getElementById('mqttBadge');
-    if (mqttBadge) mqttBadge.textContent = 'MQTT: Error';
+    // Ignore MQTT status error
   }
 
   // C. Total Detections & Layered Recent Cards

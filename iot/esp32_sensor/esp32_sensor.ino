@@ -1,21 +1,3 @@
-/*
- * ============================================================
- * Firmware ESP32 Sensor - Monitoring Suhu, Kelembapan & Tanah
- * ============================================================
- * Membaca sensor DHT22 (suhu & kelembapan udara) dan soil moisture
- * via ADC, lalu mengirim data ke MQTT broker (EMQX Cloud) via TLS.
- *
- * Libraries yang dibutuhkan:
- *   - WiFi (built-in ESP32)
- *   - WiFiClientSecure (built-in ESP32)
- *   - PubSubClient oleh Nick O'Leary
- *   - DHT sensor library oleh Adafruit
- *   - ArduinoJson oleh Benoit Blanchon
- *
- * Board: ESP32 DevKit (pilih di Arduino IDE: "ESP32 Dev Module")
- * ============================================================
- */
-
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
@@ -23,43 +5,35 @@
 #include <ArduinoJson.h>
 #include <time.h>
 
-// ============================================================
-// KONFIGURASI - Ubah sesuai kebutuhan Anda
-// ============================================================
-
-// --- Konfigurasi WiFi ---
+// Konfigurasi WiFi 
 const char* WIFI_SSID     = "SSID_ANDA";       // Ganti dengan SSID WiFi Anda (harus 2.4GHz)
 const char* WIFI_PASSWORD = "PASSWORD_ANDA";    // Ganti dengan password WiFi Anda
 
-// --- Konfigurasi MQTT (EMQX Cloud) ---
-const char* MQTT_BROKER   = "broker.emqx.io";  // Ganti dengan host EMQX Cloud Anda
-const int   MQTT_PORT     = 8883;               // Port TLS EMQX Cloud
-const char* MQTT_USERNAME = "USERNAME_ANDA";     // Ganti dengan username EMQX
-const char* MQTT_PASSWORD = "PASSWORD_ANDA";     // Ganti dengan password EMQX
-const char* MQTT_CLIENT_ID = "esp32-sensor-01";  // ID unik untuk perangkat ini
+// Konfigurasi MQTT (EMQX Cloud)
+const char* MQTT_BROKER   = "pd178ddd.ala.asia-southeast1.emqxsl.com";
+const int   MQTT_PORT     = 8883;
+const char* MQTT_USERNAME = "darrel";
+const char* MQTT_PASSWORD = "darrel";
+const char* MQTT_CLIENT_ID = "esp32-sensor-01";
 
-// --- Konfigurasi Topic MQTT ---
-const char* MQTT_TOPIC_PREFIX = "lettuce";       // Prefix topic MQTT
-// Topic akan menjadi: lettuce/esp32-sensor-01/telemetry dan lettuce/esp32-sensor-01/status
+// Konfigurasi Topic MQTT
+const char* MQTT_TOPIC_PREFIX = "lettuce";
 
-// --- Konfigurasi Pin Sensor ---
+// Konfigurasi Pin Sensor
 const int DHT_PIN           = 4;    // GPIO pin untuk sensor DHT22
 const int SOIL_MOISTURE_PIN = 34;   // GPIO pin ADC untuk sensor soil moisture
 
-// --- Konfigurasi Interval ---
+// Konfigurasi Interval
 const unsigned long SEND_INTERVAL_MS = 30000;  // Interval pengiriman data (30 detik)
 const unsigned long WIFI_RETRY_MS    = 5000;   // Interval retry koneksi WiFi
 const unsigned long MQTT_RETRY_MS    = 5000;   // Interval retry koneksi MQTT
 
-// --- Konfigurasi NTP (untuk timestamp) ---
+//  Konfigurasi NTP (untuk timestamp)
 const char* NTP_SERVER       = "pool.ntp.org";
 const long  GMT_OFFSET_SEC   = 25200;  // UTC+7 (WIB) = 7 * 3600
 const int   DAYLIGHT_OFFSET  = 0;
 
-// ============================================================
 // VARIABEL GLOBAL - Jangan ubah bagian ini
-// ============================================================
-
 #define DHT_TYPE DHT22
 DHT dht(DHT_PIN, DHT_TYPE);
 
@@ -76,10 +50,7 @@ char topicTelemetry[100];
 char topicStatus[100];
 char topicLWT[100];
 
-// ============================================================
 // FUNGSI SETUP
-// ============================================================
-
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -126,10 +97,6 @@ void setup() {
   connectMQTT();
 }
 
-// ============================================================
-// FUNGSI LOOP UTAMA
-// ============================================================
-
 void loop() {
   unsigned long now = millis();
 
@@ -163,10 +130,7 @@ void loop() {
   }
 }
 
-// ============================================================
 // FUNGSI KONEKSI WiFi
-// ============================================================
-
 void connectWiFi() {
   Serial.printf("[INFO] Menghubungkan ke WiFi: %s", WIFI_SSID);
 
@@ -191,10 +155,7 @@ void connectWiFi() {
   }
 }
 
-// ============================================================
 // FUNGSI SINKRONISASI NTP
-// ============================================================
-
 void syncNTP() {
   Serial.println("[INFO] Sinkronisasi waktu via NTP...");
   configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET, NTP_SERVER);
@@ -210,10 +171,7 @@ void syncNTP() {
   }
 }
 
-// ============================================================
 // FUNGSI KONEKSI MQTT
-// ============================================================
-
 void connectMQTT() {
   Serial.printf("[INFO] Menghubungkan ke MQTT broker: %s:%d\n", MQTT_BROKER, MQTT_PORT);
 
@@ -255,10 +213,7 @@ void connectMQTT() {
   }
 }
 
-// ============================================================
 // FUNGSI BACA & KIRIM DATA SENSOR
-// ============================================================
-
 void readAndSendSensorData() {
   Serial.println();
   Serial.println("--- Membaca Sensor ---");
@@ -313,10 +268,7 @@ void readAndSendSensorData() {
   Serial.printf("[INFO] Pengiriman berikutnya dalam %lu detik\n", SEND_INTERVAL_MS / 1000);
 }
 
-// ============================================================
 // FUNGSI HELPER - Mendapatkan Timestamp ISO 8601
-// ============================================================
-
 void getISO8601Timestamp(char* buffer, size_t bufferSize) {
   struct tm timeinfo;
   if (ntpSynced && getLocalTime(&timeinfo)) {
@@ -331,10 +283,7 @@ void getISO8601Timestamp(char* buffer, size_t bufferSize) {
   }
 }
 
-// ============================================================
 // FUNGSI HELPER - Print Error MQTT
-// ============================================================
-
 void printMQTTError(int state) {
   switch (state) {
     case -4: Serial.println("  -> MQTT_CONNECTION_TIMEOUT"); break;

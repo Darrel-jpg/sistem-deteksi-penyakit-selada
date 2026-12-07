@@ -17,7 +17,6 @@
         <div class="brand-badge">🥬</div>
       </div>
 
-      <!-- Center Vertical Nav Pill -->
       <nav class="rail-nav-pill">
         <button class="rail-nav-btn active" data-tab="dashboard" title="Dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -53,7 +52,6 @@
         </button>
       </nav>
 
-      <!-- Bottom Status Avatar / WS Live Beacon -->
       <div class="rail-footer">
         <div class="rail-ws-beacon" id="railWsBeacon" title="WebSocket Realtime">
           <span class="beacon-pulse" id="wsStatusDot"></span>
@@ -62,10 +60,8 @@
       </div>
     </aside>
 
-    <!-- Overlay for mobile rail drawer -->
     <div class="rail-overlay" id="sidebarOverlay"></div>
 
-    <!-- Main Console Workstation Area -->
     <div class="console-body">
       
       <!-- Console Topbar -->
@@ -78,25 +74,11 @@
             <h1 id="pageTitle">Dashboard Sistem</h1>
           </div>
         </div>
-
-        <div class="topbar-right">
-          <div class="status-pill-group">
-            <div class="status-pill" id="backendBadgeContainer">
-              <span class="dot-beacon green"></span>
-              <span id="backendBadge">Backend: Checking...</span>
-            </div>
-            <div class="status-pill" id="mqttBadgeContainer">
-              <span class="dot-beacon blue"></span>
-              <span id="mqttBadge">MQTT: Checking...</span>
-            </div>
-          </div>
-        </div>
       </header>
 
-      <!-- Tab Views Container -->
       <main class="console-content">
 
-        <!-- ================= TAB 1: DASHBOARD BENTO ================= -->
+        <!-- ================= DASHBOARD ================= -->
         <section class="tab-pane active" id="dashboard">
           <div class="dashboard-bento">
             <div class="bento-center-col">
@@ -105,8 +87,8 @@
               <div class="hero-stage-card">
                 <div class="hero-stage-header">
                   <div class="hero-badge-pill">
-                    <span class="sparkle-icon">✨</span>
-                    <span>YOLOv12 AI Vision Stage</span>
+                    <img width="24" height="24" src="https://img.icons8.com/color/48/bard--v2.png" alt="bard--v2"/>
+                    <span>YOLOv12 AI</span>
                   </div>
                   <div class="hero-stats-pill">
                     <span class="label">Total Scan:</span>
@@ -182,10 +164,6 @@
                     <img width="24" height="24" src="https://img.icons8.com/fluency/48/plant-under-sun.png" alt="plant-under-sun"/>
                     <h4>Telemetri Sensor Lingkungan</h4>
                   </div>
-                  <div class="capsule-live-beacon">
-                    <span class="live-pulse-dot"></span>
-                    <span>Live MQTT</span>
-                  </div>
                 </div>
 
                 <!-- 3 Sub-Pills Columns (Suhu, Kelembapan, Soil) -->
@@ -194,7 +172,7 @@
                   <!-- Pill 1: Suhu Udara -->
                   <div class="sensor-pill-col temp-pill">
                     <div class="pill-top">
-                      <div class="sensor-mini-icon">🌡️</div>
+                      <img width="24" height="24" src="https://img.icons8.com/color/48/temperature--v1.png" alt="temperature--v1"/>
                       <span class="sensor-name">Suhu Udara</span>
                     </div>
                     <div class="sensor-val-box">
@@ -209,7 +187,7 @@
                   <!-- Pill 2: Kelembapan Udara -->
                   <div class="sensor-pill-col hum-pill">
                     <div class="pill-top">
-                      <div class="sensor-mini-icon">💧</div>
+                      <img width="24" height="24" src="https://img.icons8.com/color/48/humidity.png" alt="humidity"/>
                       <span class="sensor-name">Kelembapan Udara</span>
                     </div>
                     <div class="sensor-val-box">
@@ -224,7 +202,7 @@
                   <!-- Pill 3: Soil Moisture Raw -->
                   <div class="sensor-pill-col soil-pill">
                     <div class="pill-top">
-                      <div class="sensor-mini-icon">🌿</div>
+                      <img width="24" height="24" src="https://img.icons8.com/color/48/moisture.png" alt="moisture"/>
                       <span class="sensor-name">Kelembapan Tanah</span>
                     </div>
                     <div class="sensor-val-box">
@@ -258,7 +236,9 @@
                 <div class="device-pill-list">
                   
                   <div class="device-pill-item" id="cardStatusBackend">
-                    <div class="device-pill-icon emerald">💻</div>
+                    <div class="device-pill-icon emerald">
+                      <img class="device-pill-image" src="https://img.icons8.com/color/48/programming--v1.png" alt="programming--v1"/>
+                    </div>
                     <div class="device-pill-meta">
                       <h5>Backend AI Engine</h5>
                       <span>FastAPI REST + YOLOv12</span>
@@ -269,7 +249,9 @@
                   </div>
 
                   <div class="device-pill-item" id="cardStatusMqtt">
-                    <div class="device-pill-icon sky">☁️</div>
+                    <div class="device-pill-icon sky">
+                      <img class="device-pill-image" src="https://img.icons8.com/color/48/cloud.png" alt="cloud"/>
+                    </div>
                     <div class="device-pill-meta">
                       <h5>EMQX Cloud Broker</h5>
                       <span>MQTT TLS Port 8883</span>
@@ -280,7 +262,9 @@
                   </div>
 
                   <div class="device-pill-item" id="cardStatusCam">
-                    <div class="device-pill-icon purple">📷</div>
+                    <div class="device-pill-icon purple">
+                      <img class="device-pill-image" src="https://img.icons8.com/fluency/48/camera.png" alt="camera"/>
+                    </div>
                     <div class="device-pill-meta">
                       <h5>ESP32-CAM Node</h5>
                       <span>Kamera Daun Selada</span>
@@ -291,7 +275,9 @@
                   </div>
 
                   <div class="device-pill-item" id="cardStatusSensor">
-                    <div class="device-pill-icon amber">📟</div>
+                    <div class="device-pill-icon amber">
+                      <img class="device-pill-image" src="https://img.icons8.com/fluency/48/electrical-sensor.png" alt="electrical-sensor"/>
+                    </div>
                     <div class="device-pill-meta">
                       <h5>ESP32 Sensor DevKit</h5>
                       <span>DHT22 & Soil Moisture</span>
@@ -300,7 +286,6 @@
                       <span class="status-indicator offline" id="statusValSensor">Aktif</span>
                     </div>
                   </div>
-
                 </div>
               </div>
 
@@ -466,7 +451,7 @@
               <div class="panel-header">
                 <div class="chart-header-left">
                   <span class="dot-indicator orange"></span>
-                  <h3>Suhu Udara (°C)</h3>
+                  <h3>Suhu Udara</h3>
                 </div>
                 <div class="metric-live orange-badge" id="currentTempBadge">- °C</div>
               </div>
@@ -480,7 +465,7 @@
               <div class="panel-header">
                 <div class="chart-header-left">
                   <span class="dot-indicator blue"></span>
-                  <h3>Kelembapan Udara (%)</h3>
+                  <h3>Kelembapan Udara</h3>
                 </div>
                 <div class="metric-live blue-badge" id="currentHumBadge">- %</div>
               </div>
@@ -494,7 +479,7 @@
               <div class="panel-header">
                 <div class="chart-header-left">
                   <span class="dot-indicator green"></span>
-                  <h3>Kelembapan Tanah (Soil Moisture ADC Raw)</h3>
+                  <h3>Kelembapan Tanah</h3>
                 </div>
                 <div class="metric-live green-badge" id="currentSoilBadge">-</div>
               </div>
