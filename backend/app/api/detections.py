@@ -1,11 +1,16 @@
-"""Detection endpoints: predict, list, and detail."""
+"""Detection endpoints: predict, capture from ESP32-CAM, list, detail, and delete."""
 
+import asyncio
 import json
 import math
+import time
+import urllib.error
+import urllib.request
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -222,6 +227,185 @@ async def list_detections(
     )
 
 
+def _remove_detection_files(record: Detection) -> None:
+    """Safely remove stored original and annotated image files for a detection."""
+    storage_root = (settings.backend_dir / "storage").resolve()
+    for rel_path in (record.original_image_path, record.annotated_image_path):
+        if not rel_path:
+            continue
+        try:
+            target = (settings.backend_dir / rel_path.lstrip("/\\")).resolve()
+            if storage_root in target.parents and target.is_file():
+                target.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+_esp32_capture_lock = asyncio.Lock()
+_cached_esp32_ip: Optional[str] = None
+_last_cam_status_touch: float = 0.0
+
+
+def _resolve_esp32_ip_from_db(db: Session) -> str:
+    """Find the most recent valid ESP32 IP recorded in DeviceStatus."""
+    cam_dev = (
+        db.query(DeviceStatus)
+        .filter(
+            DeviceStatus.device_id.ilike("%cam%"),
+            DeviceStatus.ip_address.isnot(None),
+            DeviceStatus.ip_address != "",
+            ~DeviceStatus.ip_address.in_(("127.0.0.1", "localhost", "::1")),
+        )
+        .order_by(DeviceStatus.last_seen.desc())
+        .first()
+    )
+    if cam_dev and cam_dev.ip_address:
+        return cam_dev.ip_address.strip()
+
+    any_dev = (
+        db.query(DeviceStatus)
+        .filter(
+            DeviceStatus.ip_address.isnot(None),
+            DeviceStatus.ip_address != "",
+            ~DeviceStatus.ip_address.in_(("127.0.0.1", "localhost", "::1")),
+        )
+        .order_by(DeviceStatus.last_seen.desc())
+        .first()
+    )
+    if any_dev and any_dev.ip_address:
+        return any_dev.ip_address.strip()
+
+    return ""
+
+
+def _fetch_esp32_frame_sync(capture_url: str) -> bytes:
+    """Fetch a single JPEG frame from ESP32 local /capture endpoint."""
+    req = urllib.request.Request(capture_url, method="GET")
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        return resp.read()
+
+
+@router.get("/esp32-capture")
+async def capture_from_esp32(
+    ip: Optional[str] = Query(None, description="Optional ESP32 IP override"),
+    db: Session = Depends(get_db),
+):
+    """Trigger ESP32-CAM /capture endpoint and return the captured JPEG image.
+
+    Serialized via lock and throttled on DB/WebSocket writes so continuous
+    live viewfinder polling stays smooth without overloading ESP32 or SQLite.
+    """
+    global _cached_esp32_ip, _last_cam_status_touch
+
+    override_ip = (ip or "").strip()
+    target_ip = override_ip or _cached_esp32_ip or _resolve_esp32_ip_from_db(db)
+
+    if not target_ip:
+        raise HTTPException(
+            status_code=503,
+            detail="Alamat IP ESP32-CAM belum terdeteksi. Pastikan ESP32-CAM menyala dan satu jaringan WiFi dengan laptop.",
+        )
+
+    async with _esp32_capture_lock:
+        capture_url = f"http://{target_ip}/capture"
+        try:
+            frame_bytes = await asyncio.to_thread(_fetch_esp32_frame_sync, capture_url)
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="ignore").strip()
+            except Exception:
+                pass
+            raise HTTPException(
+                status_code=502,
+                detail=err_body or f"ESP32-CAM merespons error HTTP {e.code} saat memotret.",
+            )
+        except Exception as e:
+            # Jika pakai cached IP dan gagal, cek ulang DB barangkali IP ESP32 berubah
+            fresh_db_ip = _resolve_esp32_ip_from_db(db) if not override_ip else ""
+            if fresh_db_ip and fresh_db_ip != target_ip:
+                target_ip = fresh_db_ip
+                try:
+                    frame_bytes = await asyncio.to_thread(
+                        _fetch_esp32_frame_sync, f"http://{target_ip}/capture"
+                    )
+                except Exception as retry_err:
+                    _cached_esp32_ip = None
+                    raise HTTPException(
+                        status_code=503,
+                        detail=f"Tidak dapat menghubungi ESP32-CAM di {target_ip}. Pastikan ESP32 menyala dan berada di WiFi yang sama.",
+                    ) from retry_err
+            else:
+                _cached_esp32_ip = None
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"Tidak dapat menghubungi ESP32-CAM di {target_ip}. Pastikan ESP32 menyala dan berada di WiFi yang sama.",
+                ) from e
+
+    if not frame_bytes or len(frame_bytes) < 100:
+        raise HTTPException(
+            status_code=502,
+            detail="Hasil tangkapan kamera ESP32-CAM kosong atau tidak valid.",
+        )
+
+    _cached_esp32_ip = target_ip
+
+    # Throttle DB commit & WebSocket broadcast (maksimal 1x tiap 30 detik selama live stream)
+    mono_now = time.monotonic()
+    if mono_now - _last_cam_status_touch >= 30.0:
+        _last_cam_status_touch = mono_now
+        now = datetime.now()
+        cam_status = (
+            db.query(DeviceStatus)
+            .filter(DeviceStatus.device_id == "esp32-cam-01")
+            .first()
+        )
+        if cam_status:
+            cam_status.status = "online"
+            cam_status.last_seen = now
+            cam_status.ip_address = target_ip
+        else:
+            db.add(
+                DeviceStatus(
+                    device_id="esp32-cam-01",
+                    status="online",
+                    last_seen=now,
+                    ip_address=target_ip,
+                )
+            )
+        db.commit()
+
+        await ws_manager.broadcast_device_status(
+            {
+                "device_id": "esp32-cam-01",
+                "status": "online",
+                "ip_address": target_ip,
+                "timestamp": now.isoformat(),
+            }
+        )
+
+    return Response(
+        content=frame_bytes,
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "X-ESP32-IP": target_ip,
+        },
+    )
+
+
+@router.delete("")
+async def delete_all_detections(db: Session = Depends(get_db)):
+    """Delete all detection history records and their stored images."""
+    records = db.query(Detection).all()
+    deleted_count = len(records)
+    for record in records:
+        _remove_detection_files(record)
+        db.delete(record)
+    db.commit()
+    return {"status": "ok", "deleted": deleted_count}
+
+
 @router.get("/{detection_id}", response_model=DetectionListItem)
 async def get_detection(
     detection_id: int,
@@ -249,3 +433,19 @@ async def get_detection(
         detections=[DetectionItem(**d) for d in dets],
         total_detections=len(dets),
     )
+
+
+@router.delete("/{detection_id}")
+async def delete_detection(
+    detection_id: int,
+    db: Session = Depends(get_db),
+):
+    """Delete a single detection by ID and clean up its image files."""
+    record = db.query(Detection).filter(Detection.id == detection_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Riwayat deteksi tidak ditemukan.")
+
+    _remove_detection_files(record)
+    db.delete(record)
+    db.commit()
+    return {"status": "ok", "id": detection_id}

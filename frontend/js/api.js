@@ -35,12 +35,13 @@ const api = {
   async predictImage(file, deviceId = null) {
     const formData = new FormData();
     formData.append('file', file);
-    if (deviceId) {
-      formData.append('device_id', deviceId);
-    }
 
-    const res = await fetch(`${API_BASE}/api/detections/predict`, {
+    const query = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    const headers = deviceId ? { 'X-Device-ID': deviceId } : {};
+
+    const res = await fetch(`${API_BASE}/api/detections/predict${query}`, {
       method: 'POST',
+      headers,
       body: formData,
     });
 
@@ -50,6 +51,27 @@ const api = {
     }
 
     return await res.json();
+  },
+
+  /**
+   * Ambil 1 frame foto langsung dari kamera ESP32-CAM melalui backend
+   * @param {AbortSignal|null} signal
+   */
+  async captureFromEsp32(signal = null) {
+    const res = await fetch(`${API_BASE}/api/detections/esp32-capture?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `Gagal memotret dari ESP32-CAM (Status: ${res.status})`);
+    }
+
+    const blob = await res.blob();
+    const esp32Ip = res.headers.get('X-ESP32-IP') || '';
+    return { blob, esp32Ip };
   },
 
   /**
@@ -74,11 +96,54 @@ const api = {
   },
 
   /**
+   * Hapus satu riwayat deteksi berdasarkan ID
+   * @param {number} id
+   */
+  async deleteDetection(id) {
+    const res = await fetch(`${API_BASE}/api/detections/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `Gagal menghapus riwayat #${id}`);
+    }
+    return await res.json();
+  },
+
+  /**
+   * Hapus seluruh riwayat deteksi
+   */
+  async deleteAllDetections() {
+    const res = await fetch(`${API_BASE}/api/detections`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || 'Gagal menghapus seluruh riwayat deteksi');
+    }
+    return await res.json();
+  },
+
+  /**
    * Ambil data sensor & status perangkat terbaru
    */
   async getLatestMonitoring() {
     const res = await fetch(`${API_BASE}/api/monitoring/latest`);
     if (!res.ok) throw new Error(`Gagal mengambil monitoring terbaru: ${res.status}`);
+    return await res.json();
+  },
+
+  /**
+   * Minta pembacaan sensor terbaru langsung dari ESP32 saat ini juga
+   */
+  async pollSensorNow() {
+    const res = await fetch(`${API_BASE}/api/monitoring/poll-now`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `Gagal mengambil data sensor (Status: ${res.status})`);
+    }
     return await res.json();
   },
 

@@ -83,7 +83,7 @@ function switchTab(tabId) {
   const pageTitle = document.getElementById('pageTitle');
   const titles = {
     'dashboard': 'Dashboard Sistem',
-    'deteksi': 'Deteksi Penyakit Daun Selada',
+    'deteksi': 'Deteksi Defisiensi Daun Selada',
     'riwayat': 'Riwayat Deteksi Daun Selada',
     'monitoring': 'Monitoring Lingkungan & Sensor'
   };
@@ -91,6 +91,11 @@ function switchTab(tabId) {
 
   // Update URL hash
   window.location.hash = `#${tabId}`;
+
+  // Kelola lifecycle live camera ESP32-CAM saat keluar/masuk tab Deteksi
+  if (typeof window.onDeteksiTabVisibility === 'function') {
+    window.onDeteksiTabVisibility(tabId === 'deteksi');
+  }
 
   // Tab specific refreshes
   if (tabId === 'riwayat') {
@@ -501,7 +506,7 @@ async function refreshDashboardData() {
     const statusValBackend = document.getElementById('statusValBackend');
 
     if (statusValBackend) {
-      statusValBackend.textContent = health.model_loaded ? 'Online (YOLOv12)' : 'Online (Model Standby)';
+      statusValBackend.textContent = 'Online';
       statusValBackend.className = 'status-indicator online';
     }
   } catch (err) {
@@ -518,7 +523,7 @@ async function refreshDashboardData() {
     const statusValMqtt = document.getElementById('statusValMqtt');
 
     if (mqtt.connected) {
-      if (statusValMqtt) { statusValMqtt.textContent = 'Connected (TLS)'; statusValMqtt.className = 'status-indicator online'; }
+      if (statusValMqtt) { statusValMqtt.textContent = 'Connected'; statusValMqtt.className = 'status-indicator online'; }
     } else if (mqtt.configured) {
       if (statusValMqtt) { statusValMqtt.textContent = 'Terputus dari Broker'; statusValMqtt.className = 'status-indicator offline'; }
     } else {
@@ -575,6 +580,16 @@ async function refreshDashboardData() {
         if (heroIdle) heroIdle.style.display = 'none';
         heroActive.style.display = 'flex';
       }
+    } else {
+      const heroIdle = document.getElementById('heroIdleDisplay');
+      const heroActive = document.getElementById('heroActiveDisplay');
+      const heroImg = document.getElementById('heroPreviewImg');
+      if (heroImg) {
+        heroImg.removeAttribute('src');
+        heroImg.removeAttribute('data-loaded-src');
+      }
+      if (heroActive) heroActive.style.display = 'none';
+      if (heroIdle) heroIdle.style.display = 'flex';
     }
 
     // Render kartu di Galeri Deteksi Terkini
@@ -638,13 +653,13 @@ function updateDeviceStatusUI(deviceId, status) {
   if (deviceId.includes('cam')) {
     const el = document.getElementById('statusValCam');
     if (el) {
-      el.textContent = isOnline ? 'Online (Terkoneksi)' : 'Offline';
+      el.textContent = isOnline ? 'Online' : 'Offline';
       el.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
     }
   } else if (deviceId.includes('sensor')) {
     const el = document.getElementById('statusValSensor');
     if (el) {
-      el.textContent = isOnline ? 'Online (Mengirim Data)' : 'Offline';
+      el.textContent = isOnline ? 'Online' : 'Offline';
       el.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
     }
   }
